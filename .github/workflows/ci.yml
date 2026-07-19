@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  build:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang-15 lld-15 libllvm15 llvm-15-dev
+      
+      - name: Configure CMake
+        run: |
+          cmake -B build -G Ninja \
+            -DCMAKE_CXX_COMPILER=clang++-15 \
+            -DCMAKE_C_COMPILER=clang-15 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTS=ON
+      
+      - name: Build
+        run: cmake --build build --config Release -j$(nproc)
+      
+      - name: Run unit tests
+        run: ./build/toyc-test
+      
+      - name: Build examples
+        run: cmake --build build --target examples
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install clang-tidy
+        run: sudo apt-get update && sudo apt-get install -y clang-tidy-15
+      
+      - name: Run clang-tidy
+        run: |
+          cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++-15 -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake --build build --config Release -j$(nproc)
+          run-clang-tidy-15 -p build -j$(nproc) 2>&1 | head -100
+
+  format:
+    name: Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install clang-format
+        run: sudo apt-get update && sudo apt-get install -y clang-format-15
+      
+      - name: Check formatting
+        run: |
+          find src test examples -name '*.cpp' -o -name '*.h' -o -name '*.hpp' | xargs clang-format-15 --dry-run --Werror
+
+  docs:
+    name: Documentation Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Check markdown links
+        run: |
+          pip3 install markdown-link-check
+          markdown-link-check README.md || true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
