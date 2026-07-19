@@ -248,4 +248,4 @@ MIT License — see [LICENSE](LICENSE) for details.
 
 ---
 
-**Built by [Jimmy Cheung](https://github.com/JimmyCheung) — Ruian High School → Stanford CS '28 (target)**
+**Built by [Jimmy Cheung](https://github.com/Jimmy-Cheung) — Ruian High School → Stanford CS '29 (target)**
